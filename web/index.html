@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hold'em Sim</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="brand-mark" id="brand-mark">Hold'em</span><span class="brand-sub" id="brand-sub">No-limit · 0.5/1 · 100bb</span></div>
+  <div class="top-ctl">
+    <button class="ghost" id="btn-pause" aria-pressed="false" title="Pause after this hand (P)">Pause</button>
+    <button class="ghost" id="btn-sitout" aria-pressed="false" title="Watch the bots play (O)">Sit out</button>
+    <button class="ghost" id="btn-bomb" aria-pressed="false" title="Make the next hand a bomb pot">Bomb pot</button>
+    <button class="ghost" id="btn-settings" aria-haspopup="dialog">Settings</button>
+  </div>
+  <div class="top-stats" aria-label="Session summary">
+    <span><b id="ts-net">0</b> bb net</span>
+    <span><b id="ts-rate">–</b> bb/100</span>
+    <span><b id="ts-hands">0</b> hands</span>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="center" aria-label="Table">
+    <div class="table-wrap">
+      <div class="felt" id="felt">
+        <div class="pot" id="pot" aria-live="polite"></div>
+        <div class="board" id="board" aria-label="Board"></div>
+        <div class="banner" id="banner" aria-live="polite"></div>
+      </div>
+      <div id="seats"></div>
+    </div>
+
+    <div class="console">
+      <p class="status" id="status" aria-live="polite"></p>
+      <p class="hint" id="hint"></p>
+      <div class="sizing" id="sizing" hidden>
+        <div class="presets" id="presets" role="group" aria-label="Bet size presets"></div>
+        <input type="range" id="size-range" aria-label="Bet size" step="10">
+        <label class="size-box"><input type="number" id="size-input" step="0.1" min="0" aria-label="Bet size in big blinds"><span>bb</span></label>
+      </div>
+      <div class="actions" id="actions" role="group" aria-label="Your action">
+        <button class="act fold" id="act-fold"><span>Fold</span><kbd>F</kbd></button>
+        <button class="act call" id="act-call"><span>Check</span><kbd>C</kbd></button>
+        <button class="act raise" id="act-raise"><span>Raise</span><kbd>R</kbd></button>
+        <button class="act deal" id="act-deal" hidden><span>Deal next hand</span><kbd>Space</kbd></button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel" aria-label="Session">
+    <section>
+      <h2>Session</h2>
+      <dl class="stat-rows" id="stats"></dl>
+      <button class="link-btn" id="btn-reset">Reset session</button>
+    </section>
+    <section class="log-sec">
+      <h2 id="log-title">This hand</h2>
+      <ol class="log" id="log" aria-live="polite"></ol>
+    </section>
+    <section class="hist-sec">
+      <h2>Previous hands</h2>
+      <ol class="history" id="history"></ol>
+    </section>
+  </aside>
+</main>
+
+<dialog id="settings" aria-labelledby="settings-title">
+  <form method="dialog" class="settings">
+    <h1 id="settings-title">Settings</h1>
+    <section>
+      <h2>Game</h2>
+      <div class="seg" id="set-game" role="radiogroup" aria-label="Game">
+        <button type="button" data-v="nlh" role="radio">Hold'em</button>
+        <button type="button" data-v="plo4" role="radio">PLO 4</button>
+        <button type="button" data-v="plo5" role="radio">PLO 5</button>
+      </div>
+      <p class="note">No-limit Hold'em, or Pot-limit Omaha with four or five hole cards (use exactly two). Switches at the next hand.</p>
+    </section>
+    <section>
+      <h2>Players at the table</h2>
+      <div class="seg" id="set-size" role="radiogroup" aria-label="Table size"></div>
+      <p class="note">Takes effect at the next hand. PLO 5 seats up to 8.</p>
+    </section>
+    <section>
+      <h2>Opponents</h2>
+      <div class="seg" id="set-mix" role="radiogroup" aria-label="Opponent mix">
+        <button type="button" data-v="soft" role="radio">Soft</button>
+        <button type="button" data-v="mixed" role="radio">Mixed</button>
+        <button type="button" data-v="tough" role="radio">Tough</button>
+      </div>
+      <p class="note">Busted bots leave and someone new sits down. <button type="button" class="link-btn inline" id="btn-reseat">Replace all bots now</button></p>
+    </section>
+    <section>
+      <h2>Bomb pots</h2>
+      <div class="bomb-grid">
+        <span class="lbl" id="lbl-bomb">How often</span>
+        <div class="seg" id="set-bomb" role="radiogroup" aria-labelledby="lbl-bomb">
+          <button type="button" data-v="0" role="radio">Off</button>
+          <button type="button" data-v="10" role="radio">1 in 10</button>
+          <button type="button" data-v="5" role="radio">1 in 5</button>
+          <button type="button" data-v="1" role="radio">Every hand</button>
+        </div>
+        <span class="lbl" id="lbl-ante">Ante</span>
+        <div class="seg" id="set-ante" role="radiogroup" aria-labelledby="lbl-ante">
+          <button type="button" data-v="1" role="radio">1bb</button>
+          <button type="button" data-v="2" role="radio">2bb</button>
+          <button type="button" data-v="5" role="radio">5bb</button>
+          <button type="button" data-v="10" role="radio">10bb</button>
+        </div>
+        <span class="lbl" id="lbl-boards">Boards</span>
+        <div class="seg" id="set-boards" role="radiogroup" aria-labelledby="lbl-boards">
+          <button type="button" data-v="1" role="radio">Single</button>
+          <button type="button" data-v="2" role="radio">Double</button>
+        </div>
+      </div>
+      <p class="note">Everyone antes, there's no preflop betting, and the flop comes straight out. With two boards each pot is split: half to the best hand on each board. The <b>Bomb pot</b> button up top makes the next hand one.</p>
+    </section>
+    <section>
+      <h2>Bot speed</h2>
+      <div class="seg" id="set-speed" role="radiogroup" aria-label="Bot speed">
+        <button type="button" data-v="slow" role="radio">Slow</button>
+        <button type="button" data-v="normal" role="radio">Normal</button>
+        <button type="button" data-v="fast" role="radio">Fast</button>
+        <button type="button" data-v="turbo" role="radio">Turbo</button>
+      </div>
+    </section>
+    <section>
+      <h2>Show</h2>
+      <div class="checks" id="set-opts">
+        <button type="button" data-v="styles">Bot styles (Reg, Nit, Station…)</button>
+        <button type="button" data-v="hud">HUD: each player's VPIP / PFR</button>
+        <button type="button" data-v="hintChart">Preflop advice: charts in Hold'em, hand strength in PLO</button>
+        <button type="button" data-v="hintEquity">Your equity against their likely ranges</button>
+        <button type="button" data-v="reveal">All hole cards (spectator view)</button>
+        <button type="button" data-v="autoDeal">Deal the next hand automatically</button>
+      </div>
+    </section>
+    <div class="dialog-foot"><button class="act call" value="close"><span>Done</span><kbd>Esc</kbd></button></div>
+  </form>
+</dialog>
+
+<dialog id="busted" aria-labelledby="busted-title">
+  <form method="dialog" class="settings">
+    <h1 id="busted-title">You're out of chips</h1>
+    <p class="note">A rebuy puts another 100bb in front of you; it counts against your session net.</p>
+    <div class="dialog-foot">
+      <button class="act ghost" value="watch"><span>Just watch</span></button>
+      <button class="act raise" value="rebuy"><span>Rebuy 100bb</span></button>
+    </div>
+  </form>
+</dialog>
+
+<script src="cards.js"></script>
+<script src="ranges.js"></script>
+<script src="engine.js"></script>
+<script src="bots.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
